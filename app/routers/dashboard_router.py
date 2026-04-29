@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import BadRequestException
 from app.dependencies import get_db, require_admin_or_superadmin
 from app.enums.user_role_enum import UserRole
 from app.models.user import User
@@ -44,7 +45,7 @@ async def _superadmin_dashboard(db: AsyncSession) -> SuperadminDashboardResponse
     retired_employees = await emp_repo.count_by_status("retired")
 
     # Employees by department
-    all_depts = await dept_repo.get_all()
+    all_depts = await dept_repo.get_all(active_only=True)
     emp_by_dept = []
     managers = []
     req_vs_current = []
@@ -85,6 +86,11 @@ async def _superadmin_dashboard(db: AsyncSession) -> SuperadminDashboardResponse
 async def _admin_dashboard(db: AsyncSession, user: User) -> AdminDashboardResponse:
     emp_repo = EmployeeRepository(db)
     dept_id = user.department_ward_id
+    if dept_id is None or user.department_ward is None:
+        raise BadRequestException(
+            detail="Admin account is not assigned to a department/ward"
+        )
+
     dept_name = user.department_ward.name if user.department_ward else ""
     dept_type = user.department_ward.type if user.department_ward else ""
 

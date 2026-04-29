@@ -36,7 +36,7 @@ class LevelRepository:
         return level
 
     async def delete(self, level: Level) -> None:
-        await self.db.delete(level)
+        level.is_active = False
         await self.db.flush()
 
     async def get_total_count(self) -> int:

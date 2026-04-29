@@ -59,4 +59,4 @@ class LevelService:
         if not level:
             raise NotFoundException(detail="Level not found")
         await self.repo.delete(level)
-        return {"message": f"Level '{level.name}' has been deleted"}
+        return {"message": f"Level '{level.name}' has been deactivated"}

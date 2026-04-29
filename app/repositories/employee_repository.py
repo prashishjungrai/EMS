@@ -9,14 +9,19 @@ from app.models.employee import Employee
 class EmployeeRepository:
     """Handles all database operations for employees."""
 
+    DELETED_STATUS = "deleted"
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def get_by_id(self, employee_id: int) -> Employee | None:
+    async def get_by_id(
+        self, employee_id: int, include_deleted: bool = False
+    ) -> Employee | None:
         """Get an employee by ID."""
-        result = await self.db.execute(
-            select(Employee).where(Employee.id == employee_id)
-        )
+        query = select(Employee).where(Employee.id == employee_id)
+        if not include_deleted:
+            query = query.where(Employee.status != self.DELETED_STATUS)
+        result = await self.db.execute(query)
         return result.scalar_one_or_none()
 
     async def get_by_emp_id(self, emp_id: str) -> Employee | None:
@@ -39,13 +44,16 @@ class EmployeeRepository:
         count_query = select(func.count(Employee.id))
 
         # Apply filters
-        if department_ward_id is not None:
-            query = query.where(Employee.department_ward_id == department_ward_id)
-            count_query = count_query.where(Employee.department_ward_id == department_ward_id)
-
         if status:
             query = query.where(Employee.status == status)
             count_query = count_query.where(Employee.status == status)
+        else:
+            query = query.where(Employee.status != self.DELETED_STATUS)
+            count_query = count_query.where(Employee.status != self.DELETED_STATUS)
+
+        if department_ward_id is not None:
+            query = query.where(Employee.department_ward_id == department_ward_id)
+            count_query = count_query.where(Employee.department_ward_id == department_ward_id)
 
         if search:
             search_filter = (
@@ -74,7 +82,10 @@ class EmployeeRepository:
         """Get all employees in a department/ward."""
         result = await self.db.execute(
             select(Employee)
-            .where(Employee.department_ward_id == department_ward_id)
+            .where(
+                Employee.department_ward_id == department_ward_id,
+                Employee.status != self.DELETED_STATUS,
+            )
             .order_by(Employee.first_name)
         )
         return list(result.scalars().all())
@@ -93,15 +104,16 @@ class EmployeeRepository:
         return employee
 
     async def delete(self, employee: Employee) -> None:
-        """Delete an employee."""
-        await self.db.delete(employee)
+        """Soft-delete an employee by marking its status as deleted."""
+        employee.status = self.DELETED_STATUS
         await self.db.flush()
 
     async def count_by_department(self, department_ward_id: int) -> int:
         """Count employees in a department."""
         result = await self.db.execute(
             select(func.count(Employee.id)).where(
-                Employee.department_ward_id == department_ward_id
+                Employee.department_ward_id == department_ward_id,
+                Employee.status != self.DELETED_STATUS,
             )
         )
         return result.scalar_one()
@@ -119,8 +131,10 @@ class EmployeeRepository:
         return result.scalar_one()
 
     async def get_total_count(self) -> int:
-        """Get total employee count."""
-        result = await self.db.execute(select(func.count(Employee.id)))
+        """Get total employee count, excluding soft-deleted employees."""
+        result = await self.db.execute(
+            select(func.count(Employee.id)).where(Employee.status != self.DELETED_STATUS)
+        )
         return result.scalar_one()
 
     async def count_by_status(self, status: str) -> int:
@@ -128,4 +142,25 @@ class EmployeeRepository:
         result = await self.db.execute(
             select(func.count(Employee.id)).where(Employee.status == status)
         )
+        return result.scalar_one()
+
+    async def count_matching(
+        self,
+        department_ward_id: int,
+        employee_type_id: int | None = None,
+        level_id: int | None = None,
+        service_id: int | None = None,
+    ) -> int:
+        """Count non-deleted employees matching the required planning dimensions."""
+        query = select(func.count(Employee.id)).where(
+            Employee.department_ward_id == department_ward_id,
+            Employee.status != self.DELETED_STATUS,
+        )
+        if employee_type_id is not None:
+            query = query.where(Employee.employee_type_id == employee_type_id)
+        if level_id is not None:
+            query = query.where(Employee.level_id == level_id)
+        if service_id is not None:
+            query = query.where(Employee.service_id == service_id)
+        result = await self.db.execute(query)
         return result.scalar_one()

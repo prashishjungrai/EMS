@@ -56,4 +56,4 @@ class ServiceService:
         if not service:
             raise NotFoundException(detail="Service not found")
         await self.repo.delete(service)
-        return {"message": f"Service '{service.name}' has been deleted"}
+        return {"message": f"Service '{service.name}' has been deactivated"}

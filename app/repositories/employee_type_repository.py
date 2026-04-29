@@ -36,7 +36,7 @@ class EmployeeTypeRepository:
         return et
 
     async def delete(self, et: EmployeeType) -> None:
-        await self.db.delete(et)
+        et.is_active = False
         await self.db.flush()
 
     async def get_total_count(self) -> int:

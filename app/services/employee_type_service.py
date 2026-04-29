@@ -58,4 +58,4 @@ class EmployeeTypeService:
         if not et:
             raise NotFoundException(detail="Employee type not found")
         await self.repo.delete(et)
-        return {"message": f"Employee type '{et.name}' has been deleted"}
+        return {"message": f"Employee type '{et.name}' has been deactivated"}

@@ -104,4 +104,4 @@ class DepartmentWardService:
             raise NotFoundException(detail="Department/ward not found")
 
         await self.dept_repo.delete(dept)
-        return {"message": f"Department/ward '{dept.name}' has been deleted"}
+        return {"message": f"Department/ward '{dept.name}' has been deactivated"}

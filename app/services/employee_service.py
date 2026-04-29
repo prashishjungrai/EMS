@@ -52,14 +52,23 @@ class EmployeeService:
         if not dept.is_active:
             raise BadRequestException(detail="Department/ward is inactive")
         if level_id:
-            if not await self.level_repo.get_by_id(level_id):
+            level = await self.level_repo.get_by_id(level_id)
+            if not level:
                 raise NotFoundException(detail="Level not found")
+            if not level.is_active:
+                raise BadRequestException(detail="Level is inactive")
         if service_id:
-            if not await self.service_repo.get_by_id(service_id):
+            service = await self.service_repo.get_by_id(service_id)
+            if not service:
                 raise NotFoundException(detail="Service not found")
+            if not service.is_active:
+                raise BadRequestException(detail="Service is inactive")
         if et_id:
-            if not await self.emp_type_repo.get_by_id(et_id):
+            employee_type = await self.emp_type_repo.get_by_id(et_id)
+            if not employee_type:
                 raise NotFoundException(detail="Employee type not found")
+            if not employee_type.is_active:
+                raise BadRequestException(detail="Employee type is inactive")
 
     async def create(self, data: EmployeeCreate, current_user: User) -> EmployeeResponse:
         dept_id = AccessControlService.get_employee_department_id(current_user, data.department_ward_id)
@@ -114,22 +123,34 @@ class EmployeeService:
         if data.status is not None:
             employee.status = data.status
         if data.level_id is not None:
-            if not await self.level_repo.get_by_id(data.level_id):
+            level = await self.level_repo.get_by_id(data.level_id)
+            if not level:
                 raise NotFoundException(detail="Level not found")
+            if not level.is_active:
+                raise BadRequestException(detail="Level is inactive")
             employee.level_id = data.level_id
         if data.service_id is not None:
-            if not await self.service_repo.get_by_id(data.service_id):
+            service = await self.service_repo.get_by_id(data.service_id)
+            if not service:
                 raise NotFoundException(detail="Service not found")
+            if not service.is_active:
+                raise BadRequestException(detail="Service is inactive")
             employee.service_id = data.service_id
         if data.employee_type_id is not None:
-            if not await self.emp_type_repo.get_by_id(data.employee_type_id):
+            employee_type = await self.emp_type_repo.get_by_id(data.employee_type_id)
+            if not employee_type:
                 raise NotFoundException(detail="Employee type not found")
+            if not employee_type.is_active:
+                raise BadRequestException(detail="Employee type is inactive")
             employee.employee_type_id = data.employee_type_id
         if data.department_ward_id is not None:
             if not AccessControlService.is_superadmin(current_user):
                 raise BadRequestException(detail="Only superadmin can change employee department")
-            if not await self.dept_repo.get_by_id(data.department_ward_id):
+            dept = await self.dept_repo.get_by_id(data.department_ward_id)
+            if not dept:
                 raise NotFoundException(detail="Department/ward not found")
+            if not dept.is_active:
+                raise BadRequestException(detail="Department/ward is inactive")
             employee.department_ward_id = data.department_ward_id
         employee = await self.employee_repo.update(employee)
         return self._to_response(employee)
@@ -141,4 +162,4 @@ class EmployeeService:
         AccessControlService.enforce_department_access(current_user, employee.department_ward_id)
         name = f"{employee.first_name} {employee.last_name}"
         await self.employee_repo.delete(employee)
-        return {"message": f"Employee '{name}' has been deleted"}
+        return {"message": f"Employee '{name}' has been deactivated"}

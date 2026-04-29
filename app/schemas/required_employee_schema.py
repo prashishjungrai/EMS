@@ -1,7 +1,12 @@
 """Required Employee schemas."""
 
 from datetime import datetime
-from pydantic import BaseModel
+from typing import Annotated
+
+from pydantic import BaseModel, Field
+
+
+FiscalYearStr = Annotated[str, Field(pattern=r"^\d{4}/\d{2}$")]
 
 
 class RequiredEmployeeCreate(BaseModel):
@@ -10,8 +15,8 @@ class RequiredEmployeeCreate(BaseModel):
     employee_type_id: int | None = None
     level_id: int | None = None
     service_id: int | None = None
-    required_count: int
-    fiscal_year: str | None = None
+    required_count: int = Field(ge=0)
+    fiscal_year: FiscalYearStr | None = None
 
 
 class RequiredEmployeeUpdate(BaseModel):
@@ -19,8 +24,8 @@ class RequiredEmployeeUpdate(BaseModel):
     employee_type_id: int | None = None
     level_id: int | None = None
     service_id: int | None = None
-    required_count: int | None = None
-    fiscal_year: str | None = None
+    required_count: int | None = Field(default=None, ge=0)
+    fiscal_year: FiscalYearStr | None = None
 
 
 class RequiredEmployeeResponse(BaseModel):
@@ -56,6 +61,7 @@ class RequiredVsCurrentResponse(BaseModel):
     employee_type_name: str | None = None
     level_name: str | None = None
     service_name: str | None = None
+    fiscal_year: str | None = None
     required_count: int
     current_count: int
     difference: int

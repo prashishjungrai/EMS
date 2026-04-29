@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, text
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -21,7 +21,7 @@ class Employee(Base):
     retirement_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     status: Mapped[str] = mapped_column(
         String(20), default="active", server_default=text("'active'"), nullable=False
-    )  # "active", "retired", "transferred"
+    )  # "active", "retired", "transferred", "deleted"
 
     # Foreign keys
     department_ward_id: Mapped[int] = mapped_column(

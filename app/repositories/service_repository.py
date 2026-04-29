@@ -36,7 +36,7 @@ class ServiceRepository:
         return service
 
     async def delete(self, service: Service) -> None:
-        await self.db.delete(service)
+        service.is_active = False
         await self.db.flush()
 
     async def get_total_count(self) -> int:

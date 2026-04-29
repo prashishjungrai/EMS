@@ -26,20 +26,22 @@ class DepartmentWardRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_all(self) -> list[DepartmentWard]:
+    async def get_all(self, active_only: bool = False) -> list[DepartmentWard]:
         """Get all departments/wards."""
-        result = await self.db.execute(
-            select(DepartmentWard).order_by(DepartmentWard.name)
-        )
+        query = select(DepartmentWard)
+        if active_only:
+            query = query.where(DepartmentWard.is_active == True)
+        result = await self.db.execute(query.order_by(DepartmentWard.name))
         return list(result.scalars().all())
 
-    async def get_by_type(self, org_type: str) -> list[DepartmentWard]:
+    async def get_by_type(
+        self, org_type: str, active_only: bool = False
+    ) -> list[DepartmentWard]:
         """Get all departments/wards of a specific type."""
-        result = await self.db.execute(
-            select(DepartmentWard)
-            .where(DepartmentWard.type == org_type)
-            .order_by(DepartmentWard.name)
-        )
+        query = select(DepartmentWard).where(DepartmentWard.type == org_type)
+        if active_only:
+            query = query.where(DepartmentWard.is_active == True)
+        result = await self.db.execute(query.order_by(DepartmentWard.name))
         return list(result.scalars().all())
 
     async def create(self, dept: DepartmentWard) -> DepartmentWard:
@@ -56,18 +58,22 @@ class DepartmentWardRepository:
         return dept
 
     async def delete(self, dept: DepartmentWard) -> None:
-        """Delete a department/ward."""
-        await self.db.delete(dept)
+        """Soft-delete a department/ward by deactivating it."""
+        dept.is_active = False
         await self.db.flush()
 
-    async def count_by_type(self, org_type: str) -> int:
+    async def count_by_type(self, org_type: str, active_only: bool = True) -> int:
         """Count departments/wards by type."""
-        result = await self.db.execute(
-            select(func.count(DepartmentWard.id)).where(DepartmentWard.type == org_type)
-        )
+        query = select(func.count(DepartmentWard.id)).where(DepartmentWard.type == org_type)
+        if active_only:
+            query = query.where(DepartmentWard.is_active == True)
+        result = await self.db.execute(query)
         return result.scalar_one()
 
-    async def get_total_count(self) -> int:
+    async def get_total_count(self, active_only: bool = True) -> int:
         """Get total count of departments/wards."""
-        result = await self.db.execute(select(func.count(DepartmentWard.id)))
+        query = select(func.count(DepartmentWard.id))
+        if active_only:
+            query = query.where(DepartmentWard.is_active == True)
+        result = await self.db.execute(query)
         return result.scalar_one()
